@@ -17,19 +17,23 @@ SECRET_KEY = "14f2efc0bcc40781a247f9369b905b24cc39348801a2ca048b1e75579026d089"
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
+password_hash = PasswordHash.recommended()
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+
 fake_users_db = {
     "johndoe": {
         "username": "johndoe",
         "full_name": "John Doe",
         "email": "johndoe@example.com",
-        "hashed_password": "14f2efc0bcc40781a247f9369b905b24cc39348801a2ca048b1e75579026d089",
+        "hashed_password": password_hash.hash("secret"),
         "disabled": False
     },
     "alice": {
         "username": "alice",
         "full_name": "Alice Wonderson",
         "email": "alice@example.com",
-        "hashed_password": "$argon2id$v=19$m=65536,t=3,p=4$wagCPXjifgvUFBzq4hqe3w$CYaIb8sB+wtD+Vu/P4uod1+Qof8h+1g7bbDlBID48Rc",
+        "hashed_password": password_hash.hash("secret2"),
         "disabled": True
     }
 }
@@ -52,9 +56,7 @@ class AuthUser(BaseModel):
 class UserInDB(AuthUser):
     hashed_password: str
 
-password_hash = PasswordHash.recommended()
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
 def verify_password(plain_password, hashed_password):
     return password_hash.verify(plain_password, hashed_password)
@@ -151,6 +153,14 @@ async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm,
     )
     return Token(access_token=access_token, token_type="bearer")
 
+def auth_token(token: Annotated[str, Depends(oauth2_scheme)]):
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authorised: Invalid authentication credential",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+    return token
 
 app.include_router(user_routes.router)
 app.include_router(product_routes.router)

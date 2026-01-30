@@ -28,3 +28,26 @@ class UpdateUser(BaseModel):
 class UpdateBalance(BaseModel):
     UserID: int
     Balance: Decimal
+
+class RegisterUser(BaseModel):
+    FirstName: str
+    LastName: str
+    Address: str
+    Email: str
+    Password: str
+    UserTypeID: int = 2
+
+class LoginUser(BaseModel):
+    Email: str
+    Password: str
+
+class UserOut(BaseModel):
+    UserID: int
+    FirstName: str
+    LastName: str
+    Address: str
+    Email: str
+    Balance: Decimal
+    UserTypeID: int
+
+
